@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TAGWEAR — ร้านเสื้อผ้าที่คิดเป็นเซต</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --canvas:#EDE8DC;
+    --canvas-2:#E3DCC9;
+    --panel:#FBF9F3;
+    --ink:#232019;
+    --ink-soft:#6B6459;
+    --mustard:#C89B3C;
+    --mustard-deep:#9C7522;
+    --denim:#35507A;
+    --tag-red:#B94A3A;
+    --line:#D3CBB6;
+    --radius:2px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--canvas);
+    color:var(--ink);
+    font-family:'IBM Plex Sans Thai','IBM Plex Sans',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  .display{font-family:'Bebas Neue','IBM Plex Sans Thai',sans-serif; letter-spacing:0.03em;}
+
+  /* ---------- layout shell ---------- */
+  .app{max-width:1100px;margin:0 auto;padding:0 20px 80px;}
+  a{color:inherit;}
+
+  /* ---------- topbar ---------- */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:22px 0 16px;
+    border-bottom:2px solid var(--ink);
+    flex-wrap:wrap;gap:14px;
+  }
+  .brand{display:flex;align-items:baseline;gap:10px;}
+  .brand .mark{
+    font-family:'Bebas Neue',sans-serif;font-size:34px;letter-spacing:0.06em;
+    line-height:1;
+  }
+  .brand .tagline{font-size:12px;color:var(--ink-soft);font-family:'IBM Plex Mono',monospace;}
+
+  nav.tabs{display:flex;gap:6px;background:var(--canvas-2);padding:4px;border-radius:999px;border:1px solid var(--line);}
+  nav.tabs button{
+    font-family:'IBM Plex Sans Thai',sans-serif;font-weight:600;font-size:14px;
+    border:none;background:transparent;color:var(--ink-soft);
+    padding:9px 18px;border-radius:999px;cursor:pointer;transition:all .15s ease;
+    position:relative;
+  }
+  nav.tabs button.active{background:var(--ink);color:var(--canvas);}
+  nav.tabs button .badge{
+    display:inline-block;margin-left:6px;background:var(--tag-red);color:#fff;
+    font-size:10px;font-family:'IBM Plex Mono',monospace;padding:1px 6px;border-radius:999px;
+  }
+
+  /* ---------- hang-tag chip (signature element) ---------- */
+  .hangtag{
+    display:inline-flex;align-items:center;gap:8px;
+    background:var(--panel);border:1.5px solid var(--ink);
+    padding:7px 14px 7px 10px;border-radius:3px;
+    font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:500;
+    cursor:pointer;user-select:none;transition:transform .12s ease, background .12s ease;
+    position:relative;
+  }
+  .hangtag::before{
+    content:'';width:8px;height:8px;border-radius:50%;
+    background:var(--canvas);border:1.5px solid var(--ink);
+    flex-shrink:0;
+  }
+  .hangtag:hover{transform:rotate(-1.5deg) translateY(-1px);}
+  .hangtag.selected{background:var(--ink);color:var(--canvas);border-color:var(--ink);}
+  .hangtag.selected::before{background:var(--mustard);border-color:var(--mustard);}
+  .hangtag.red{border-color:var(--tag-red);}
+  .hangtag.red::before{border-color:var(--tag-red);}
+
+  /* ---------- generic sections ---------- */
+  .page{display:none;animation:fade .25s ease;}
+  .page.active{display:block;}
+  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.12em;
+    text-transform:uppercase;color:var(--mustard-deep);margin:0 0 6px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .eyebrow::before{content:'§';font-size:13px;}
+
+  h1.hero-title{
+    font-family:'Bebas Neue',sans-serif;font-size:clamp(40px,7vw,68px);
+    line-height:0.95;margin:6px 0 14px;letter-spacing:0.01em;
+  }
+  .hero{padding:44px 0 30px;border-bottom:1px dashed var(--line);}
+  .hero p.sub{max-width:520px;color:var(--ink-soft);font-size:15px;line-height:1.6;margin:0 0 22px;}
+  .stat-row{display:flex;gap:28px;flex-wrap:wrap;margin-top:18px;}
+  .stat{font-family:'IBM Plex Mono',monospace;}
+  .stat .n{font-size:26px;font-weight:600;color:var(--ink);}
+  .stat .l{font-size:11px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:0.08em;}
+
+  .section-head{display:flex;align-items:baseline;justify-content:space-between;margin:38px 0 16px;flex-wrap:wrap;gap:10px;}
+  .section-head h2{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:0.02em;margin:0;}
+  .section-head .note{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--ink-soft);}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;}
+
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:3px;overflow:hidden;
+    display:flex;flex-direction:column;position:relative;transition:box-shadow .15s ease, transform .15s ease;
+  }
+  .card:hover{box-shadow:0 6px 18px rgba(35,32,25,0.12);transform:translateY(-2px);}
+  .card .swatch{
+    height:130px;display:flex;align-items:center;justify-content:center;font-size:42px;
+    position:relative;border-bottom:1px solid var(--line);
+  }
+  .card .swatch .sale-stamp{
+    position:absolute;top:8px;right:8px;background:var(--tag-red);color:#fff;
+    font-family:'IBM Plex Mono',monospace;font-size:10px;padding:3px 7px;border-radius:2px;
+    transform:rotate(4deg);letter-spacing:0.04em;
+  }
+  .card .body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1;}
+  .card .name{font-weight:600;font-size:14px;line-height:1.3;}
+  .card .tagset{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--ink-soft);}
+  .card .price-row{display:flex;align-items:baseline;justify-content:space-between;margin-top:auto;padding-top:8px;}
+  .card .price{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:15px;}
+  .card .price.old{font-size:11px;color:var(--ink-soft);text-decoration:line-through;font-weight:400;margin-right:6px;}
+  .card button.add{
+    margin-top:8px;width:100%;padding:9px;border:1.5px solid var(--ink);background:var(--ink);color:var(--canvas);
+    font-family:'IBM Plex Sans Thai',sans-serif;font-weight:600;font-size:13px;border-radius:2px;cursor:pointer;
+    transition:all .12s ease;
+  }
+  .card button.add:hover{background:var(--mustard);border-color:var(--mustard);color:var(--ink);}
+  .card button.add.in-cart{background:var(--panel);color:var(--ink-soft);border-color:var(--line);}
+
+  /* ---------- category buttons on home ---------- */
+  .cat-grid{display:flex;flex-wrap:wrap;gap:10px;}
+
+  /* ---------- products page filter panel ---------- */
+  .filter-panel{
+    background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:20px;margin-bottom:22px;
+  }
+  .filter-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px;}
+  .filter-row:last-child{margin-bottom:0;}
+  .filter-label{font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:var(--ink-soft);width:100%;margin-bottom:2px;}
+  select, input[type=text]{
+    font-family:'IBM Plex Sans Thai',sans-serif;font-size:14px;padding:9px 12px;
+    border:1.5px solid var(--ink);border-radius:2px;background:var(--panel);color:var(--ink);
+  }
+  input[type=text]{flex:1;min-width:180px;}
+  .mode-btns{display:flex;gap:6px;}
+  .mode-btns button{
+    font-family:'IBM Plex Mono',monospace;font-size:12px;padding:8px 12px;border:1.5px solid var(--ink);
+    background:var(--panel);color:var(--ink);cursor:pointer;border-radius:2px;
+  }
+  .mode-btns button.active{background:var(--ink);color:var(--canvas);}
+
+  .setnote{
+    font-family:'IBM Plex Mono',monospace;font-size:13px;background:var(--ink);color:var(--canvas);
+    padding:12px 16px;border-radius:2px;line-height:1.7;overflow-x:auto;white-space:pre-wrap;
+  }
+  .setnote .op{color:var(--mustard);}
+  .setnote .sz{color:#8FB2D9;}
+
+  .banner{
+    border:1.5px dashed var(--ink);padding:12px 16px;border-radius:2px;font-size:13px;
+    display:flex;align-items:center;gap:10px;margin:16px 0;
+  }
+  .banner.gold{border-color:var(--mustard-deep);background:rgba(200,155,60,0.1);}
+  .banner.red{border-color:var(--tag-red);background:rgba(185,74,58,0.08);}
+
+  /* ---------- checkout ---------- */
+  .checkout-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:28px;align-items:start;}
+  @media(max-width:800px){.checkout-grid{grid-template-columns:1fr;}}
+
+  .cart-item{
+    display:flex;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);
+  }
+  .cart-item .swatch-sm{width:52px;height:52px;background:var(--canvas-2);border-radius:2px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;border:1px solid var(--line);}
+  .cart-item .info{flex:1;min-width:0;}
+  .cart-item .info .name{font-weight:600;font-size:14px;}
+  .cart-item .info .tags{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--ink-soft);}
+  .qty-controls{display:flex;align-items:center;gap:8px;font-family:'IBM Plex Mono',monospace;}
+  .qty-controls button{
+    width:26px;height:26px;border:1.5px solid var(--ink);background:var(--panel);border-radius:2px;cursor:pointer;
+    font-size:14px;line-height:1;
+  }
+  .cart-item .line-price{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:14px;width:80px;text-align:right;}
+  .remove-x{background:none;border:none;color:var(--tag-red);cursor:pointer;font-size:16px;margin-left:6px;}
+
+  .summary-box{
+    background:var(--panel);border:1.5px solid var(--ink);border-radius:3px;padding:22px;position:sticky;top:20px;
+  }
+  .summary-box h3{font-family:'Bebas Neue',sans-serif;font-size:22px;margin:0 0 14px;letter-spacing:0.02em;}
+  .sum-row{display:flex;justify-content:space-between;font-size:14px;margin-bottom:9px;font-family:'IBM Plex Mono',monospace;}
+  .sum-row.total{border-top:1.5px dashed var(--ink);margin-top:12px;padding-top:12px;font-size:17px;font-weight:600;}
+  .sum-row.discount{color:var(--tag-red);}
+  .promo-row{display:flex;gap:8px;margin:14px 0;}
+  .promo-row input{flex:1;min-width:0;}
+  .promo-row button{
+    font-family:'IBM Plex Mono',monospace;font-size:12px;padding:0 14px;border:1.5px solid var(--ink);
+    background:var(--ink);color:var(--canvas);border-radius:2px;cursor:pointer;
+  }
+  .promo-msg{font-size:12px;font-family:'IBM Plex Mono',monospace;margin-top:-6px;margin-bottom:10px;}
+  .promo-msg.ok{color:#3D7A4F;}
+  .promo-msg.err{color:var(--tag-red);}
+  .checkout-cta{
+    width:100%;padding:14px;background:var(--ink);color:var(--canvas);border:none;border-radius:2px;
+    font-family:'IBM Plex Sans Thai',sans-serif;font-weight:700;font-size:15px;cursor:pointer;margin-top:14px;
+  }
+  .checkout-cta:hover{background:var(--mustard-deep);}
+
+  .empty-state{padding:50px 20px;text-align:center;color:var(--ink-soft);}
+  .empty-state .glyph{font-size:40px;margin-bottom:10px;}
+
+  .concept-note{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink-soft);
+    border-left:2px solid var(--mustard);padding-left:10px;margin:6px 0 18px;line-height:1.6;
+  }
+  .concept-note b{color:var(--ink);}
+
+  footer{margin-top:60px;padding-top:20px;border-top:2px solid var(--ink);font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink-soft);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark">TAGWEAR</span>
+      <span class="tagline">ร้านเสื้อผ้าที่คิดเป็นเซต</span>
+    </div>
+    <nav class="tabs">
+      <button data-target="home" class="active">หน้าแรก</button>
+      <button data-target="products">สินค้า</button>
+      <button data-target="checkout">ตะกร้า<span id="cartBadge" class="badge" style="display:none;">0</span></button>
+    </nav>
+  </header>
+
+  <!-- ============ PAGE 1: HOME ============ -->
+  <section id="page-home" class="page active">
+    <div class="hero">
+      <p class="eyebrow">หน้าแรก — Home</p>
+      <h1 class="hero-title">เสื้อผ้าทุกชิ้น<br>คือสมาชิกของเซต</h1>
+      <p class="sub">ทุกสินค้าถูกติด "แท็ก" เหมือนป้ายเสื้อผริง แต่ละแท็กคือสมาชิกของเซตหมวดหมู่ — เลือกดูสินค้าแนะนำ หรือกดหมวดหมู่ด้านล่างเพื่อไปกรองสินค้าแบบเซตต่อที่หน้าสินค้า</p>
+      <div class="stat-row">
+        <div class="stat"><div class="n" id="statFeatured">0</div><div class="l">สินค้าแนะนำ</div></div>
+        <div class="stat"><div class="n" id="statCategories">0</div><div class="l">หมวดหมู่ทั้งหมด</div></div>
+        <div class="stat"><div class="n" id="statTotal">0</div><div class="l">สินค้าทั้งหมด</div></div>
+      </div>
+    </div>
+
+    <div class="section-head">
+      <h2>สินค้าแนะนำ</h2>
+      <span class="note" id="featuredCount"></span>
+    </div>
+    <p class="concept-note"><b>ดิสครีต:</b> ใช้ <code>new Set()</code> เก็บรหัสสินค้าที่มีแท็ก "แนะนำ" แบบไม่ซ้ำ แล้วอ่านจำนวนด้วย <code>.size</code></p>
+    <div class="grid" id="featuredGrid"></div>
+
+    <div class="section-head">
+      <h2>หมวดหมู่สินค้า</h2>
+      <span class="note">คลิกเพื่อไปกรองที่หน้าสินค้า</span>
+    </div>
+    <p class="concept-note"><b>ดิสครีต:</b> รวมแท็กของสินค้าทุกชิ้นด้วย <code>Set.add()</code> เพื่อให้ได้รายการหมวดหมู่ที่ไม่ซ้ำกัน — ปุ่มเมนูใช้ <code>if / else</code> สลับสถานะ active</p>
+    <div class="cat-grid" id="categoryGrid"></div>
+  </section>
+
+  <!-- ============ PAGE 2: PRODUCTS ============ -->
+  <section id="page-products" class="page">
+    <p class="eyebrow">หน้าสินค้า — Products</p>
+    <h2 style="font-family:'Bebas Neue',sans-serif;font-size:34px;margin:4px 0 4px;">ค้นหาและกรองสินค้า</h2>
+    <p class="concept-note"><b>ดิสครีต:</b> เลือกเซต A และเซต B (จากแท็กสินค้า) แล้วเลือกการดำเนินการ — <b>Union (∪)</b>, <b>Intersection (∩)</b> หรือ <b>Difference (−)</b> เพื่อกรองสินค้าหลายเงื่อนไข</p>
+
+    <div class="filter-panel">
+      <div class="filter-row">
+        <span class="filter-label">ค้นหาชื่อสินค้า (includes)</span>
+        <input type="text" id="searchInput" placeholder="เช่น เสื้อยืด, แจ็คเก็ต...">
+      </div>
+      <div class="filter-row">
+        <span class="filter-label">เซต A</span>
+        <select id="tagASelect"></select>
+        <span class="filter-label" style="width:auto;margin:0;">เซต B</span>
+        <select id="tagBSelect"></select>
+      </div>
+      <div class="filter-row">
+        <span class="filter-label">การดำเนินการเซต (ใช้เมื่อเลือกเซต B)</span>
+        <div class="mode-btns">
+          <button data-mode="union" class="active">A ∪ B (หรือ)</button>
+          <button data-mode="intersection">A ∩ B (และ)</button>
+          <button data-mode="difference">A − B (แต่ไม่ใช่)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="setnote" id="setNotation"></div>
+    <div id="saleBanner"></div>
+
+    <div class="section-head">
+      <h2>ผลลัพธ์</h2>
+      <span class="note" id="resultCount"></span>
+    </div>
+    <div class="grid" id="productsGrid"></div>
+  </section>
+
+  <!-- ============ PAGE 3: CHECKOUT ============ -->
+  <section id="page-checkout" class="page">
+    <p class="eyebrow">ตะกร้าสินค้า — Checkout</p>
+    <h2 style="font-family:'Bebas Neue',sans-serif;font-size:34px;margin:4px 0 18px;">สรุปคำสั่งซื้อ</h2>
+
+    <div class="checkout-grid">
+      <div>
+        <div id="cartList"></div>
+        <div class="section-head" style="margin-top:34px;">
+          <h2>แนะนำเพิ่มเติม</h2>
+          <span class="note">related, ไม่ซ้ำกับตะกร้า</span>
+        </div>
+        <p class="concept-note"><b>ดิสครีต:</b> หา <code>Set</code> ของแท็กในตะกร้า แล้วแนะนำสินค้าที่มีแท็กร่วม (<code>.some()</code> + <code>.has()</code>) แต่ <b>ไม่</b> อยู่ในตะกร้าอยู่แล้ว (ผลต่างของเซต)</p>
+        <div class="grid" id="recommendGrid"></div>
+      </div>
+
+      <div class="summary-box">
+        <h3>ยอดรวม</h3>
+        <div class="sum-row"><span>ยอดสินค้า (reduce)</span><span id="sumSubtotal">0 ฿</span></div>
+        <div class="sum-row discount" id="sumDiscountRow" style="display:none;"><span id="sumDiscountLabel">ส่วนลด</span><span id="sumDiscountAmt">-0 ฿</span></div>
+        <div class="sum-row discount" id="sumPromoRow" style="display:none;"><span>โค้ดส่วนลด</span><span id="sumPromoAmt">-0 ฿</span></div>
+        <div class="sum-row total"><span>รวมสุทธิ</span><span id="sumTotal">0 ฿</span></div>
+
+        <div id="shippingBanner"></div>
+
+        <div class="promo-row">
+          <input type="text" id="promoInput" placeholder="ใส่โค้ดส่วนลด เช่น TAGSET">
+          <button id="applyPromoBtn">ใช้โค้ด</button>
+        </div>
+        <div id="promoMsg" class="promo-msg"></div>
+
+        <button class="checkout-cta" id="checkoutBtn">ยืนยันสั่งซื้อ</button>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>TAGWEAR — โปรเจกต์สาธิต Discrete Mathematics: Set &amp; Logic</span>
+    <span id="clock" class="mono"></span>
+  </footer>
+</div>
+
+<script>
+/* =========================================================
+   PRODUCT DATA
+   tags = array representing this product's membership across
+   several category "sets": ผู้ชาย / ผู้หญิง / เสื้อยืด / แจ็คเก็ต /
+   กางเกง / รองเท้า / ลดราคา / มาใหม่ / แนะนำ
+   ========================================================= */
+const PRODUCTS = [
+  {id:'p01', name:'เสื้อยืดโอเวอร์ไซซ์ ครีม', price:390, oldPrice:null, glyph:'👕', tags:['ผู้ชาย','เสื้อยืด','แนะนำ']},
+  {id:'p02', name:'เสื้อยืดลายกราฟิก ดำ', price:450, oldPrice:590, glyph:'👕', tags:['ผู้ชาย','เสื้อยืด','ลดราคา']},
+  {id:'p03', name:'เสื้อยืดคอกลม ผู้หญิง', price:350, oldPrice:null, glyph:'👚', tags:['ผู้หญิง','เสื้อยืด','มาใหม่']},
+  {id:'p04', name:'เสื้อยืดครอปลายปัก', price:420, oldPrice:null, glyph:'👚', tags:['ผู้หญิง','เสื้อยืด','แนะนำ']},
+  {id:'p05', name:'แจ็คเก็ตยีนส์คลาสสิก', price:1290, oldPrice:null, glyph:'🧥', tags:['ผู้ชาย','แจ็คเก็ต','แนะนำ']},
+  {id:'p06', name:'แจ็คเก็ตบอมเบอร์ กันลม', price:1590, oldPrice:1890, glyph:'🧥', tags:['ผู้ชาย','แจ็คเก็ต','ลดราคา']},
+  {id:'p07', name:'แจ็คเก็ตหนัง ผู้หญิง', price:1990, oldPrice:null, glyph:'🧥', tags:['ผู้หญิง','แจ็คเก็ต','มาใหม่']},
+  {id:'p08', name:'แจ็คเก็ตกันหนาว พัฟฟี่', price:1750, oldPrice:null, glyph:'🧥', tags:['ผู้หญิง','แจ็คเก็ต']},
+  {id:'p09', name:'กางเกงยีนส์ทรงกระบอก', price:890, oldPrice:null, glyph:'👖', tags:['ผู้ชาย','กางเกง','แนะนำ']},
+  {id:'p10', name:'กางเกงคาร์โก้ ผู้ชาย', price:990, oldPrice:1190, glyph:'👖', tags:['ผู้ชาย','กางเกง','ลดราคา']},
+  {id:'p11', name:'กางเกงขายาวเอวสูง', price:750, oldPrice:null, glyph:'👖', tags:['ผู้หญิง','กางเกง','มาใหม่']},
+  {id:'p12', name:'กางเกงวอร์มลายทาง', price:650, oldPrice:null, glyph:'👖', tags:['ผู้หญิง','กางเกง']},
+  {id:'p13', name:'รองเท้าผ้าใบ ลำลอง', price:1450, oldPrice:null, glyph:'👟', tags:['ผู้ชาย','รองเท้า','แนะนำ']},
+  {id:'p14', name:'รองเท้าวิ่ง เบาพิเศษ', price:1690, oldPrice:1990, glyph:'👟', tags:['ผู้ชาย','รองเท้า','ลดราคา']},
+  {id:'p15', name:'รองเท้าส้นเตี้ย ผู้หญิง', price:1290, oldPrice:null, glyph:'👟', tags:['ผู้หญิง','รองเท้า','มาใหม่']},
+  {id:'p16', name:'รองเท้าแตะแฟชั่น', price:490, oldPrice:590, glyph:'👟', tags:['ผู้หญิง','รองเท้า','ลดราคา']},
+  {id:'p17', name:'เสื้อยืดมินิมอล เทา', price:380, oldPrice:null, glyph:'👕', tags:['ผู้ชาย','เสื้อยืด','มาใหม่']},
+  {id:'p18', name:'แจ็คเก็ตวินเทจ ยูนิเซ็กซ์', price:1450, oldPrice:null, glyph:'🧥', tags:['ผู้หญิง','แจ็คเก็ต','แนะนำ']},
+];
+
+/* =========================================================
+   STATE
+   ========================================================= */
+let currentPage = 'home';
+let filterState = { search:'', tagA:'ทั้งหมด', tagB:'ไม่มี', mode:'union' };
+let appliedPromo = null; // {code, amount}
+
+/* ---------- localStorage helpers ---------- */
+function loadCart(){
+  const raw = localStorage.getItem('tagwear_cart');
+  return raw ? JSON.parse(raw) : {}; // { productId: qty }
+}
+function saveCart(cart){
+  localStorage.setItem('tagwear_cart', JSON.stringify(cart));
+}
+function findProduct(id){
+  return PRODUCTS.find(p => p.id === id);
+}
+
+/* =========================================================
+   NAVIGATION  (if/else driven)
+   ========================================================= */
+document.querySelectorAll('nav.tabs button[data-target]').forEach(btn=>{
+  btn.addEventListener('click', ()=> goToPage(btn.dataset.target));
+});
+
+function goToPage(target){
+  currentPage = target;
+  document.querySelectorAll('.page').forEach(sec=>{
+    if (sec.id === 'page-' + target) {
+      sec.classList.add('active');
+    } else {
+      sec.classList.remove('active');
+    }
+  });
+  document.querySelectorAll('nav.tabs button[data-target]').forEach(b=>{
+    if (b.dataset.target === target) { b.classList.add('active'); }
+    else { b.classList.remove('active'); }
+  });
+
+  if (target === 'home') { renderHome(); }
+  else if (target === 'products') { renderProducts(); }
+  else if (target === 'checkout') { renderCheckout(); }
+}
+
+/* =========================================================
+   PAGE 1 — HOME
+   ========================================================= */
+function renderHome(){
+  // Set: unique category tags across every product
+  const categorySet = new Set();
+  PRODUCTS.forEach(p => p.tags.forEach(t => categorySet.add(t)));
+
+  // Set: unique ids of featured products
+  const featuredSet = new Set();
+  PRODUCTS.filter(p => p.tags.includes('แนะนำ')).forEach(p => featuredSet.add(p.id));
+
+  document.getElementById('statFeatured').textContent = featuredSet.size;
+  document.getElementById('statCategories').textContent = categorySet.size;
+  document.getElementById('statTotal').textContent = PRODUCTS.length;
+  document.getElementById('featuredCount').textContent = 'featuredSet.size = ' + featuredSet.size;
+
+  const featuredGrid = document.getElementById('featuredGrid');
+  featuredGrid.innerHTML = '';
+  PRODUCTS.forEach(p=>{
+    if (featuredSet.has(p.id)) {
+      featuredGrid.appendChild(productCard(p));
+    }
+  });
+
+  const catGrid = document.getElementById('categoryGrid');
+  catGrid.innerHTML = '';
+  [...categorySet].forEach(tag=>{
+    const count = PRODUCTS.filter(p=>p.tags.includes(tag)).length;
+    const chip = document.createElement('div');
+    chip.className = 'hangtag';
+    chip.innerHTML = tag + ' <span style="opacity:.55">(' + count + ')</span>';
+    chip.addEventListener('click', ()=>{
+      filterState.tagA = tag;
+      filterState.tagB = 'ไม่มี';
+      localStorage.setItem('tagwear_selected_category', tag);
+      goToPage('products');
+    });
+    catGrid.appendChild(chip);
+  });
+
+  refreshCartBadge();
+}
+
+/* =========================================================
+   PAGE 2 — PRODUCTS  (Set operations: union / intersection / difference)
+   ========================================================= */
+function allTags(){
+  const s = new Set();
+  PRODUCTS.forEach(p=>p.tags.forEach(t=>s.add(t)));
+  return ['ทั้งหมด', ...s];
+}
+
+function idsByTag(tag){
+  // returns a Set of product ids that belong to the given tag ("set")
+  const s = new Set();
+  if (tag === 'ทั้งหมด') {
+    PRODUCTS.forEach(p=>s.add(p.id));
+  } else {
+    PRODUCTS.filter(p => p.tags.includes(tag)).forEach(p=>s.add(p.id));
+  }
+  return s;
+}
+
+function initProductFilters(){
+  const tagASelect = document.getElementById('tagASelect');
+  const tagBSelect = document.getElementById('tagBSelect');
+  const tags = allTags();
+
+  tagASelect.innerHTML = tags.map(t=>`<option value="${t}">${t}</option>`).join('');
+  tagBSelect.innerHTML = ['ไม่มี', ...tags.filter(t=>t!=='ทั้งหมด')].map(t=>`<option value="${t}">${t}</option>`).join('');
+
+  const savedCategory = localStorage.getItem('tagwear_selected_category');
+  if (savedCategory && tags.includes(savedCategory)) {
+    filterState.tagA = savedCategory;
+  } else {
+    filterState.tagA = 'ทั้งหมด';
+  }
+  tagASelect.value = filterState.tagA;
+  tagBSelect.value = filterState.tagB;
+
+  tagASelect.addEventListener('change', ()=>{ filterState.tagA = tagASelect.value; renderProducts(); });
+  tagBSelect.addEventListener('change', ()=>{ filterState.tagB = tagBSelect.value; renderProducts(); });
+
+  document.getElementById('searchInput').addEventListener('input', (e)=>{
+    filterState.search = e.target.value.trim().toLowerCase();
+    renderProducts();
+  });
+
+  document.querySelectorAll('.mode-btns button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      filterState.mode = btn.dataset.mode;
+      document.querySelectorAll('.mode-btns button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      renderProducts();
+    });
+  });
+}
+
+function renderProducts(){
+  const tagASelect = document.getElementById('tagASelect');
+  const tagBSelect = document.getElementById('tagBSelect');
+  if (!tagASelect.options.length) { initProductFilters(); }
+  tagASelect.value = filterState.tagA;
+  tagBSelect.value = filterState.tagB;
+  document.querySelectorAll('.mode-btns button').forEach(b=>{
+    if (b.dataset.mode === filterState.mode) { b.classList.add('active'); } else { b.classList.remove('active'); }
+  });
+
+  const setA = idsByTag(filterState.tagA);
+  let resultSet;
+  let notationSymbol = '';
+
+  if (filterState.tagB === 'ไม่มี') {
+    resultSet = setA;
+    notationSymbol = null;
+  } else {
+    const setB = idsByTag(filterState.tagB);
+    if (filterState.mode === 'union') {
+      resultSet = new Set([...setA, ...setB]);
+      notationSymbol = '∪';
+    } else if (filterState.mode === 'intersection') {
+      resultSet = new Set([...setA].filter(id => setB.has(id)));
+      notationSymbol = '∩';
+    } else { // difference
+      resultSet = new Set([...setA].filter(id => !setB.has(id)));
+      notationSymbol = '−';
+    }
+  }
+
+  // apply text search on top of the set result
+  const cart = loadCart();
+  const filtered = PRODUCTS.filter(p => resultSet.has(p.id) && p.name.toLowerCase().includes(filterState.search));
+
+  // set notation display
+  const noteEl = document.getElementById('setNotation');
+  const namesPreview = filtered.slice(0,4).map(p=>p.name).join(', ') + (filtered.length>4 ? ', …' : '');
+  if (notationSymbol === null) {
+    noteEl.innerHTML = `A = <span class="sz">"${filterState.tagA}"</span>  <span class="op">size(A)</span> = ${setA.size}\n{ ${namesPreview || '—'} }`;
+  } else {
+    noteEl.innerHTML = `A = "${filterState.tagA}"   B = "${filterState.tagB}"\nA <span class="op">${notationSymbol}</span> B  → size = <span class="sz">${resultSet.size}</span>\n{ ${namesPreview || '—'} }`;
+  }
+
+  document.getElementById('resultCount').textContent = filtered.length + ' รายการ';
+
+  // some(): banner if any result has a sale tag
+  const hasSale = filtered.some(p => p.tags.includes('ลดราคา'));
+  const saleBanner = document.getElementById('saleBanner');
+  if (hasSale) {
+    saleBanner.innerHTML = `<div class="banner red">🏷️ มีสินค้าลดราคาอยู่ในผลลัพธ์นี้ — ลองดูป้ายสีแดงด้านล่าง</div>`;
+  } else {
+    saleBanner.innerHTML = '';
+  }
+
+  const grid = document.getElementById('productsGrid');
+  grid.innerHTML = '';
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="glyph">🔍</div>ไม่พบสินค้าตามเงื่อนไขเซตที่เลือก</div>`;
+  } else {
+    filtered.forEach(p => grid.appendChild(productCard(p, cart)));
+  }
+
+  refreshCartBadge();
+}
+
+/* ---------- shared product card ---------- */
+function productCard(p, cartArg){
+  const cart = cartArg || loadCart();
+  const inCart = Object.prototype.hasOwnProperty.call(cart, p.id) && cart[p.id] > 0;
+
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = `
+    <div class="swatch">${p.glyph}${p.tags.includes('ลดราคา') ? '<span class="sale-stamp">SALE</span>' : ''}</div>
+    <div class="body">
+      <div class="name">${p.name}</div>
+      <div class="tagset">{ ${p.tags.join(', ')} }</div>
+      <div class="price-row">
+        ${p.oldPrice ? `<span class="price old">${p.oldPrice}฿</span>` : ''}
+        <span class="price">${p.price}฿</span>
+      </div>
+      <button class="add ${inCart ? 'in-cart' : ''}" data-id="${p.id}">
+        ${inCart ? '✓ อยู่ในตะกร้า — เพิ่มอีก' : '+ เพิ่มลงตะกร้า'}
+      </button>
+    </div>
+  `;
+  card.querySelector('button.add').addEventListener('click', ()=>{
+    const c = loadCart();
+    if (c[p.id]) { c[p.id] += 1; } else { c[p.id] = 1; }
+    saveCart(c);
+    if (currentPage === 'home') { renderHome(); }
+    else if (currentPage === 'products') { renderProducts(); }
+    else { renderCheckout(); }
+  });
+  return card;
+}
+
+/* =========================================================
+   PAGE 3 — CHECKOUT
+   ========================================================= */
+function renderCheckout(){
+  const cart = loadCart();
+  const cartItems = Object.entries(cart)
+    .filter(([id, qty]) => qty > 0 && findProduct(id))
+    .map(([id, qty]) => ({...findProduct(id), qty}));
+
+  const cartListEl = document.getElementById('cartList');
+  cartListEl.innerHTML = '';
+
+  if (cartItems.length === 0) {
+    cartListEl.innerHTML = `<div class="empty-state"><div class="glyph">🛍️</div>ตะกร้าว่างอยู่ ลองไปเลือกสินค้าที่หน้าสินค้าดูสิ</div>`;
+  } else {
+    cartItems.forEach(item=>{
+      const row = document.createElement('div');
+      row.className = 'cart-item';
+      row.innerHTML = `
+        <div class="swatch-sm">${item.glyph}</div>
+        <div class="info">
+          <div class="name">${item.name}</div>
+          <div class="tags">{ ${item.tags.join(', ')} } · ${item.price}฿</div>
+        </div>
+        <div class="qty-controls">
+          <button data-act="dec" data-id="${item.id}">−</button>
+          <span>${item.qty}</span>
+          <button data-act="inc" data-id="${item.id}">+</button>
+        </div>
+        <div class="line-price">${item.price * item.qty}฿</div>
+        <button class="remove-x" data-act="remove" data-id="${item.id}">×</button>
+      `;
+      cartListEl.appendChild(row);
+    });
+    cartListEl.querySelectorAll('button[data-act]').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const c = loadCart();
+        const id = btn.dataset.id;
+        const act = btn.dataset.act;
+        if (act === 'inc') { c[id] = (c[id] || 0) + 1; }
+        else if (act === 'dec') { c[id] = Math.max(0, (c[id] || 0) - 1); if (c[id] === 0) { delete c[id]; } }
+        else if (act === 'remove') { delete c[id]; }
+        saveCart(c);
+        appliedPromo = null; // recalculating cart resets manual promo per this simple demo
+        renderCheckout();
+      });
+    });
+  }
+
+  // reduce(): subtotal
+  const subtotal = cartItems.reduce((sum, item) => sum + item.price * item.qty, 0);
+
+  // if / else discount tiers
+  let discountRate = 0;
+  let discountLabel = '';
+  if (subtotal >= 5000) {
+    discountRate = 0.15; discountLabel = 'ส่วนลด 15% (ยอด ≥ 5,000฿)';
+  } else if (subtotal >= 3000) {
+    discountRate = 0.10; discountLabel = 'ส่วนลด 10% (ยอด ≥ 3,000฿)';
+  } else if (subtotal >= 1500) {
+    discountRate = 0.05; discountLabel = 'ส่วนลด 5% (ยอด ≥ 1,500฿)';
+  } else {
+    discountRate = 0; discountLabel = '';
+  }
+  const discountAmt = Math.round(subtotal * discountRate);
+
+  const discountRow = document.getElementById('sumDiscountRow');
+  if (discountRate > 0) {
+    discountRow.style.display = 'flex';
+    document.getElementById('sumDiscountLabel').textContent = discountLabel;
+    document.getElementById('sumDiscountAmt').textContent = '-' + discountAmt + ' ฿';
+  } else {
+    discountRow.style.display = 'none';
+  }
+
+  // promo code amount (&&, ||, !)
+  const promoAmt = (appliedPromo && appliedPromo.code === 'TAGSET') ? appliedPromo.amount : 0;
+  const promoRow = document.getElementById('sumPromoRow');
+  if (promoAmt > 0) {
+    promoRow.style.display = 'flex';
+    document.getElementById('sumPromoAmt').textContent = '-' + promoAmt + ' ฿';
+  } else {
+    promoRow.style.display = 'none';
+  }
+
+  const total = Math.max(0, subtotal - discountAmt - promoAmt);
+  document.getElementById('sumSubtotal').textContent = subtotal + ' ฿';
+  document.getElementById('sumTotal').textContent = total + ' ฿';
+
+  // shipping banner: free if subtotal high enough OR cart contains a "new arrival" item
+  const hasNewArrival = cartItems.some(i => i.tags.includes('มาใหม่'));
+  const shippingBanner = document.getElementById('shippingBanner');
+  if (cartItems.length === 0) {
+    shippingBanner.innerHTML = '';
+  } else if (subtotal >= 1000 || hasNewArrival) {
+    shippingBanner.innerHTML = `<div class="banner gold">🚚 จัดส่งฟรี! ${hasNewArrival && subtotal < 1000 ? '(เพราะมีสินค้ามาใหม่ในตะกร้า)' : ''}</div>`;
+  } else {
+    const remain = 1000 - subtotal;
+    shippingBanner.innerHTML = `<div class="banner">🚚 อีก ${remain}฿ จะได้ส่งฟรี</div>`;
+  }
+
+  // recommendations: Set of cart tags, minus items already in cart
+  const cartIdSet = new Set(cartItems.map(i => i.id));
+  const cartTagSet = new Set();
+  cartItems.forEach(i => i.tags.forEach(t => cartTagSet.add(t)));
+
+  const recommended = PRODUCTS.filter(p =>
+    !cartIdSet.has(p.id) && p.tags.some(t => cartTagSet.has(t))
+  ).slice(0, 4);
+
+  const recGrid = document.getElementById('recommendGrid');
+  recGrid.innerHTML = '';
+  if (cartItems.length === 0) {
+    recGrid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;padding:20px;">เพิ่มสินค้าลงตะกร้าก่อน เพื่อดูคำแนะนำ</div>`;
+  } else if (recommended.length === 0) {
+    recGrid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;padding:20px;">ไม่มีสินค้าที่เกี่ยวข้องเพิ่มเติมแล้ว</div>`;
+  } else {
+    recommended.forEach(p => recGrid.appendChild(productCard(p, cart)));
+  }
+
+  refreshCartBadge();
+}
+
+document.getElementById('applyPromoBtn').addEventListener('click', ()=>{
+  const input = document.getElementById('promoInput');
+  const code = input.value.trim().toUpperCase();
+  const cart = loadCart();
+  const cartItems = Object.entries(cart).filter(([id,qty])=>qty>0).map(([id,qty])=>({...findProduct(id), qty}));
+  const subtotal = cartItems.reduce((sum,i)=>sum+i.price*i.qty,0);
+  const msgEl = document.getElementById('promoMsg');
+
+  if (!code) {
+    msgEl.textContent = 'กรุณากรอกโค้ดก่อน';
+    msgEl.className = 'promo-msg err';
+  } else if (code === 'TAGSET' && subtotal >= 300 && !appliedPromo) {
+    appliedPromo = {code:'TAGSET', amount:50};
+    msgEl.textContent = 'ใช้โค้ด TAGSET สำเร็จ! ลดเพิ่ม 50฿';
+    msgEl.className = 'promo-msg ok';
+  } else if (appliedPromo) {
+    msgEl.textContent = 'ใช้โค้ดนี้ไปแล้ว';
+    msgEl.className = 'promo-msg err';
+  } else if (subtotal < 300) {
+    msgEl.textContent = 'ยอดสั่งซื้อยังไม่ถึง 300฿ สำหรับโค้ดนี้';
+    msgEl.className = 'promo-msg err';
+  } else {
+    msgEl.textContent = 'โค้ดไม่ถูกต้อง';
+    msgEl.className = 'promo-msg err';
+  }
+  renderCheckout();
+});
+
+document.getElementById('checkoutBtn').addEventListener('click', ()=>{
+  const cart = loadCart();
+  const hasItems = Object.values(cart).some(qty => qty > 0);
+  if (!hasItems) {
+    alert('ตะกร้าว่างอยู่ กรุณาเลือกสินค้าก่อนสั่งซื้อ');
+  } else {
+    alert('สั่งซื้อสำเร็จ! ขอบคุณที่อุดหนุน TAGWEAR 🏷️');
+    localStorage.removeItem('tagwear_cart');
+    appliedPromo = null;
+    renderCheckout();
+  }
+});
+
+/* =========================================================
+   CART BADGE (if / else)
+   ========================================================= */
+function refreshCartBadge(){
+  const cart = loadCart();
+  const count = Object.values(cart).reduce((sum, qty) => sum + qty, 0);
+  const badge = document.getElementById('cartBadge');
+  if (count > 0) {
+    badge.style.display = 'inline-block';
+    badge.textContent = count;
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+/* ---------- footer clock, purely decorative ---------- */
+function tickClock(){
+  const el = document.getElementById('clock');
+  const now = new Date();
+  el.textContent = now.toLocaleDateString('th-TH') + ' ' + now.toLocaleTimeString('th-TH');
+}
+setInterval(tickClock, 1000);
+tickClock();
+
+/* ---------- init ---------- */
+initProductFilters();
+renderHome();
+</script>
+</body>
+</html>
